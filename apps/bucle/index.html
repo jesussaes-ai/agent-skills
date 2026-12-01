@@ -1,0 +1,1138 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14161B"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Bucle Estudio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: film-strip workbench — sticky preview + strip on the left, tabbed controls on the right; one column on phones. */
+:root{
+  --bg:#ECEEF2; --surface:#FFFFFF; --surface-2:#E2E5EB; --ink:#14161B; --muted:#596072; --line:#D2D6DE;
+  --accent:#2B45F2; --accent-ink:#FFFFFF; --accent-soft:#DDE2FF; --pop:#FFC21A; --pop-ink:#1B1600;
+  --ok:#157E46; --warn:#9A5B00; --bad:#BF2D27;
+  --check-a:#DCDFE5; --check-b:#F4F5F8; --film:#1A1C22; --film-hole:#ECEEF2;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1015; --surface:#171A21; --surface-2:#21252F; --ink:#ECEEF3; --muted:#9BA2B3; --line:#2B303C;
+  --accent:#8492FF; --accent-ink:#0E1015; --accent-soft:#252B52; --pop:#FFCF4A; --pop-ink:#1B1600;
+  --ok:#4FC78B; --warn:#F2A93B; --bad:#FF6B63;
+  --check-a:#1C1F27; --check-b:#252933; --film:#05060A; --film-hole:#2A2E38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1015; --surface:#171A21; --surface-2:#21252F; --ink:#ECEEF3; --muted:#9BA2B3; --line:#2B303C;
+  --accent:#8492FF; --accent-ink:#0E1015; --accent-soft:#252B52; --pop:#FFCF4A; --pop-ink:#1B1600;
+  --ok:#4FC78B; --warn:#F2A93B; --bad:#FF6B63;
+  --check-a:#1C1F27; --check-b:#252933; --film:#05060A; --film-hole:#2A2E38; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:12px 40px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:12px;padding-top:4px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--ink);display:grid;place-items:center;flex:none}
+.logo svg{width:26px;height:26px}
+.top h1{font-family:var(--f-display);font-weight:800;font-size:1.65rem;letter-spacing:-.02em;margin:0;line-height:1}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.86rem}
+.grid{display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.col-preview{position:sticky;top:12px}}
+.col-preview,.col-controls{min-width:0;display:flex;flex-direction:column;gap:12px}
+
+/* stage */
+.stage{position:relative;border-radius:var(--r);overflow:hidden;background:var(--surface);border:1px solid var(--line);
+  display:grid;place-items:center;padding:14px;min-height:240px}
+.stage .checker{position:relative;max-width:100%;line-height:0;
+  background:repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0/18px 18px;box-shadow:0 1px 0 var(--line)}
+#pv{display:block;max-width:100%;max-height:56vh;width:auto;height:auto;image-rendering:auto}
+.badge{position:absolute;top:10px;left:10px;background:var(--pop);color:var(--pop-ink);font-weight:700;font-size:.72rem;
+  letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meta{color:var(--muted);font-size:.8rem;flex:1;min-width:0}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.icon-btn:disabled{opacity:.4;cursor:default}
+
+/* film strip */
+.strip-wrap{background:var(--film);border-radius:10px;overflow-x:auto;padding:14px 8px;position:relative;
+  background-image:radial-gradient(circle at 50% 50%, var(--film-hole) 3px, transparent 3.5px),radial-gradient(circle at 50% 50%, var(--film-hole) 3px, transparent 3.5px);
+  background-size:16px 10px,16px 10px;background-repeat:repeat-x;background-position:0 2px,0 calc(100% - 2px)}
+.strip{display:flex;gap:6px;width:max-content}
+.cell{border:2px solid transparent;border-radius:6px;padding:0;background:#000;display:flex;flex-direction:column;align-items:center;width:64px;overflow:hidden}
+.cell canvas{width:60px;height:60px;display:block;object-fit:cover;background:repeating-conic-gradient(#3a3d45 0 25%, #2a2c33 0 50%) 0 0/10px 10px}
+.cell span{font-size:.62rem;color:#C9CDD6;padding:2px 0;font-family:var(--f-mono)}
+.cell[aria-pressed="true"]{border-color:var(--pop)}
+.cell.out{opacity:.35}
+.frame-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.frame-tools .sp{flex:1}
+.frame-tools label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.frame-tools input[type=number]{width:78px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+
+/* sources */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 10px}
+.sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:520px){.sources{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.src{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 4px;border-radius:12px;
+  background:var(--surface-2);border:1px solid transparent;font-size:.8rem;font-weight:600;text-align:center;cursor:pointer;min-height:76px}
+.src:hover{border-color:var(--line)}
+.src svg{width:22px;height:22px}
+.src input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.src:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+/* video trim */
+.vpanel{display:flex;flex-direction:column;gap:10px}
+.vpanel video{width:100%;max-height:260px;border-radius:10px;background:#000}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > *{min-width:0}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field > .lbl{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;font-weight:600}
+.field > .lbl output{font-family:var(--f-mono);font-weight:500;color:var(--muted);font-size:.8rem}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,input[type=number],input[type=url],textarea{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);width:100%}
+textarea{resize:vertical;min-height:64px}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn svg{width:16px;height:16px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* segmented */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:.84rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px;overflow-x:auto}
+.tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 10px;font-weight:600;font-size:.86rem;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.linkish{border:0;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+
+/* export */
+.formats{display:grid;gap:10px}
+.fmt{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:start;background:var(--surface)}
+.fmt .ico{grid-row:span 3;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-family:var(--f-mono);font-weight:700;font-size:.7rem}
+.fmt h3{margin:0;font-family:var(--f-display);font-weight:600;font-size:1.05rem;letter-spacing:-.01em}
+.fmt p{margin:0;color:var(--muted);font-size:.83rem}
+.specs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-family:var(--f-mono);font-size:.7rem;padding:3px 7px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)}
+.fmt .act{grid-column:2;margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.ico.wa{background:#1FA855;color:#fff} .ico.tg{background:#2AA3E0;color:#fff} .ico.gif{background:var(--pop);color:var(--pop-ink)} .ico.mp4{background:var(--accent);color:var(--accent-ink)}
+details.opts{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+details.opts summary{cursor:pointer;font-weight:600;font-size:.9rem}
+.opts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.results{display:flex;flex-direction:column;gap:10px}
+.res{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.res .thumb{width:88px;height:88px;border-radius:8px;overflow:hidden;background:repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%) 0 0/12px 12px;display:grid;place-items:center}
+.res .thumb img,.res .thumb video{max-width:100%;max-height:100%;display:block}
+.res h4{margin:0;font-size:.92rem;overflow-wrap:anywhere}
+.res .sz{font-size:.78rem;color:var(--muted)}
+.res .checks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.res .act{display:flex;gap:6px;flex-wrap:wrap}
+.res .act .btn{padding:7px 11px;font-size:.82rem}
+.empty{color:var(--muted);font-size:.85rem;padding:10px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+
+/* busy + toast */
+.busy{display:flex;flex-direction:column;gap:8px}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:.88rem;max-width:min(92vw,480px);z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.rec-host{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M9 11.5a4.5 4.5 0 1 0 0 9c3.5 0 4.5-4.5 7-4.5s3.5 4.5 7 4.5a4.5 4.5 0 1 0 0-9c-3.5 0-4.5 4.5-7 4.5s-3.5-4.5-7-4.5Z" stroke="#FFC21A" stroke-width="3" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h1>Bucle</h1>
+      <p>GIFs, video‑GIFs y stickers animados listos para WhatsApp y Telegram</p>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="col-preview" aria-label="Vista previa">
+      <div class="stage">
+        <div class="checker"><canvas id="pv" width="480" height="480"></canvas></div>
+        <span class="badge" id="demoBadge">Ejemplo</span>
+      </div>
+      <div class="transport">
+        <button class="icon-btn primary" id="playBtn" aria-label="Pausar"></button>
+        <div class="meta mono" id="meta"></div>
+      </div>
+      <div class="strip-wrap"><div class="strip" id="strip" role="listbox" aria-label="Fotogramas"></div></div>
+      <div class="frame-tools">
+        <button class="icon-btn" data-act="left" aria-label="Mover fotograma a la izquierda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn" data-act="right" aria-label="Mover fotograma a la derecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="icon-btn" data-act="dup" aria-label="Duplicar fotograma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button class="icon-btn" data-act="del" aria-label="Eliminar fotograma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <label for="fDelay">Duración <input id="fDelay" type="number" min="20" max="10000" step="10"> ms</label>
+        <span class="sp"></span>
+        <button class="btn" id="clearAll">Vaciar</button>
+      </div>
+    </section>
+
+    <section class="col-controls">
+      <div class="panel">
+        <p class="eyebrow">Añadir</p>
+        <div class="sources">
+          <label class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Fotos<input type="file" id="inImg" accept="image/*" multiple aria-label="Añadir fotos"></label>
+          <label class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg>Video<input type="file" id="inVid" accept="video/*" aria-label="Añadir video"></label>
+          <label class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Grabar<input type="file" id="inCam" accept="video/*" capture="environment" aria-label="Grabar video con la cámara"></label>
+          <label class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10H8.5a1.5 1.5 0 0 0-1.5 1.5v1A1.5 1.5 0 0 0 8.5 14H10v-2M13 10v4M16 14v-4h2M16 12h1.5"/></svg>GIF / WebP<input type="file" id="inAnim" accept="image/gif,image/webp,image/png,image/apng" aria-label="Abrir GIF o WebP animado para editarlo"></label>
+          <button class="src" id="btnText" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></svg>Solo texto</button>
+          <button class="src" id="btnLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Enlace</button>
+        </div>
+        <p class="hint">Las fotos se añaden a los fotogramas actuales. Todo se procesa en tu dispositivo. <button class="linkish" id="btnDemo" type="button">Cargar el ejemplo</button></p>
+      </div>
+
+      <div class="panel vpanel" id="videoPanel" hidden>
+        <p class="eyebrow">Recortar video</p>
+        <video id="vid" muted playsinline controls></video>
+        <div class="field"><div class="lbl"><label for="vStart">Inicio</label><output id="vStartO" class="mono"></output></div><input type="range" id="vStart" min="0" max="1" step="0.05" value="0"></div>
+        <div class="field"><div class="lbl"><label for="vEnd">Fin</label><output id="vEndO" class="mono"></output></div><input type="range" id="vEnd" min="0" max="1" step="0.05" value="1"></div>
+        <div class="row">
+          <label for="vFps" style="font-weight:600;font-size:.85rem">Cuadros/s</label>
+          <select id="vFps" style="width:auto"><option>8</option><option>10</option><option selected>12</option><option>15</option><option>20</option><option>24</option><option>30</option></select>
+          <span class="mono hint" id="vInfo" style="margin:0"></span>
+        </div>
+        <div class="row"><button class="btn primary" id="vGo">Convertir a fotogramas</button><button class="btn" id="vCancel">Cancelar</button></div>
+      </div>
+
+      <div class="panel vpanel" id="linkPanel" hidden>
+        <p class="eyebrow">Desde un enlace</p>
+        <div class="row">
+          <input id="lUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…" aria-label="Enlace del video, GIF o página" style="flex:1 1 200px">
+          <button class="btn" id="lPaste" type="button">Pegar</button>
+        </div>
+        <div class="row"><button class="btn primary" id="lGo" type="button">Traer</button><button class="btn" id="lCancel" type="button">Cancelar</button></div>
+        <p class="hint" id="lNote">Sirve con enlaces directos a .mp4, .webm, .mov, .gif o .webp y con páginas de Giphy, Imgur o Tenor. YouTube, TikTok e Instagram no dejan descargar sus videos desde otras apps: descárgalo primero y usa «Video».</p>
+      </div>
+
+      <div class="panel busy" id="busy" hidden>
+        <div class="row" style="justify-content:space-between"><strong id="busyLbl">Procesando…</strong><span class="mono hint" id="busyPct" style="margin:0"></span></div>
+        <div class="bar"><i id="busyBar"></i></div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Herramientas">
+        <button role="tab" id="t-canvas" aria-controls="p-canvas" aria-selected="false">Lienzo</button>
+        <button role="tab" id="t-time" aria-controls="p-time" aria-selected="false">Tiempo</button>
+        <button role="tab" id="t-text" aria-controls="p-text" aria-selected="false">Texto</button>
+        <button role="tab" id="t-filt" aria-controls="p-filt" aria-selected="false">Filtros</button>
+        <button role="tab" id="t-exp" aria-controls="p-exp" aria-selected="true">Exportar</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-canvas" aria-labelledby="t-canvas" hidden>
+        <div class="field"><div class="lbl">Proporción</div>
+          <div class="seg" data-k="canvas.aspect"><button data-v="orig">Original</button><button data-v="1:1">1:1</button><button data-v="4:5">4:5</button><button data-v="9:16">9:16</button><button data-v="16:9">16:9</button></div></div>
+        <div class="field"><div class="lbl"><label for="cSize">Lado mayor</label></div>
+          <select id="cSize" data-k="canvas.size" data-num="1"><option value="240">240 px · muy ligero</option><option value="320">320 px</option><option value="400">400 px</option><option value="480">480 px · recomendado</option><option value="512">512 px</option><option value="640">640 px · alta calidad</option></select></div>
+        <div class="field"><div class="lbl">Encaje</div>
+          <div class="seg" data-k="canvas.fit"><button data-v="cover">Rellenar (recorta)</button><button data-v="contain">Completo (sin recortar)</button></div></div>
+        <div class="field"><div class="lbl">Fondo</div>
+          <div class="row"><div class="seg" data-k="canvas.bg"><button data-v="transparent">Transparente</button><button data-v="color">Color</button></div>
+          <input type="color" id="cBg" data-k="canvas.bgColor" aria-label="Color de fondo"></div></div>
+        <div class="field"><div class="lbl">Forma</div>
+          <div class="seg" data-k="canvas.shape"><button data-v="rect">Rectángulo</button><button data-v="round">Redondeada</button><button data-v="circle">Círculo</button></div>
+          <p class="hint">Fondo transparente y forma redondeada o circular quedan muy bien como sticker.</p></div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-time" aria-labelledby="t-time" hidden>
+        <div class="field"><div class="lbl"><label for="tFps">Cuadros por segundo (todos los fotogramas)</label><output data-for="time.fps"></output></div>
+          <input type="range" id="tFps" data-k="time.fps" min="1" max="30" step="1"></div>
+        <div class="field"><div class="lbl">Velocidad</div>
+          <div class="seg" data-k="time.speed" data-num="1"><button data-v="0.5">0,5×</button><button data-v="0.75">0,75×</button><button data-v="1">1×</button><button data-v="1.5">1,5×</button><button data-v="2">2×</button><button data-v="3">3×</button></div></div>
+        <div class="field"><div class="lbl">Reproducción</div>
+          <div class="seg" data-k="time.mode"><button data-v="normal">Normal</button><button data-v="reverse">Al revés</button><button data-v="boomerang">Bumerán</button></div></div>
+        <div class="field"><div class="lbl"><label for="tA">Primer fotograma</label><output id="tAO"></output></div><input type="range" id="tA" min="0" max="0" step="1" value="0"></div>
+        <div class="field"><div class="lbl"><label for="tB">Último fotograma</label><output id="tBO"></output></div><input type="range" id="tB" min="0" max="0" step="1" value="0"></div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-text" aria-labelledby="t-text" hidden>
+        <div class="field"><div class="lbl"><label for="xText">Texto</label></div>
+          <textarea id="xText" data-k="text.value" placeholder="Escribe algo… (Enter = nueva línea)"></textarea></div>
+        <div class="field"><div class="lbl">Animación</div>
+          <div class="seg" data-k="text.effect"><button data-v="none">Fija</button><button data-v="pulse">Latido</button><button data-v="wave">Ola</button><button data-v="rainbow">Arcoíris</button><button data-v="type">Máquina de escribir</button><button data-v="shake">Temblor</button><button data-v="neon">Neón</button><button data-v="zoom">Entrada</button></div></div>
+        <div class="field"><div class="lbl">Letra</div>
+          <div class="seg" data-k="text.font"><button data-v="meme">Meme</button><button data-v="round">Grotesca</button><button data-v="mono">Mono</button><button data-v="serif">Clásica</button></div></div>
+        <div class="field"><div class="lbl">Posición</div>
+          <div class="seg" data-k="text.pos"><button data-v="top">Arriba</button><button data-v="center">Centro</button><button data-v="bottom">Abajo</button></div></div>
+        <div class="field"><div class="lbl"><label for="xSize">Tamaño</label><output data-for="text.size"></output></div><input type="range" id="xSize" data-k="text.size" min="5" max="32" step="1"></div>
+        <div class="row" style="margin-bottom:14px">
+          <label class="row" for="xColor" style="gap:6px;font-size:.85rem;font-weight:600">Relleno <input type="color" id="xColor" data-k="text.color"></label>
+          <label class="row" for="xStroke" style="gap:6px;font-size:.85rem;font-weight:600">Contorno <input type="color" id="xStroke" data-k="text.stroke"></label>
+        </div>
+        <div class="field"><div class="lbl"><label for="xSW">Grosor del contorno</label><output data-for="text.sw"></output></div><input type="range" id="xSW" data-k="text.sw" min="0" max="30" step="1"></div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-filt" aria-labelledby="t-filt" hidden>
+        <div class="field"><div class="lbl">Ajustes rápidos</div>
+          <div class="seg" id="presets"><button data-p="none">Original</button><button data-p="vivid">Vívido</button><button data-p="bw">B/N</button><button data-p="noir">Noir</button><button data-p="sepia">Sepia</button><button data-p="cold">Frío</button><button data-p="warm">Cálido</button><button data-p="faded">Desvaído</button></div></div>
+        <div class="field"><div class="lbl"><label for="fB">Brillo</label><output data-for="filt.b"></output></div><input type="range" id="fB" data-k="filt.b" min="40" max="180"></div>
+        <div class="field"><div class="lbl"><label for="fC">Contraste</label><output data-for="filt.c"></output></div><input type="range" id="fC" data-k="filt.c" min="40" max="200"></div>
+        <div class="field"><div class="lbl"><label for="fS">Saturación</label><output data-for="filt.s"></output></div><input type="range" id="fS" data-k="filt.s" min="0" max="250"></div>
+        <div class="field"><div class="lbl"><label for="fH">Tono</label><output data-for="filt.h"></output></div><input type="range" id="fH" data-k="filt.h" min="-180" max="180"></div>
+        <div class="field"><div class="lbl"><label for="fBl">Desenfoque</label><output data-for="filt.bl"></output></div><input type="range" id="fBl" data-k="filt.bl" min="0" max="8" step="0.5"></div>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-exp" aria-labelledby="t-exp">
+        <div class="formats">
+          <div class="fmt">
+            <div class="ico mp4">MP4</div>
+            <h3>Video‑GIF</h3>
+            <p>El formato que WhatsApp y Telegram usan por dentro para sus GIFs: más nítido y mucho más ligero que un .gif. Sin audio.</p>
+            <div class="specs" id="spec-mp4"></div>
+            <div class="act"><button class="btn primary" data-exp="mp4">Crear MP4</button></div>
+          </div>
+          <div class="fmt">
+            <div class="ico gif">GIF</div>
+            <h3>GIF clásico</h3>
+            <p>Funciona en cualquier app. Paleta optimizada, solo guarda los píxeles que cambian entre fotogramas y conserva la transparencia.</p>
+            <div class="specs" id="spec-gif"></div>
+            <div class="act"><button class="btn primary" data-exp="gif">Crear GIF</button></div>
+          </div>
+          <div class="fmt">
+            <div class="ico wa">WA</div>
+            <h3>Sticker animado de WhatsApp</h3>
+            <p>WebP animado de 512×512 con fondo transparente. Bucle ajusta la calidad sola hasta quedar bajo 500 KB.</p>
+            <div class="specs" id="spec-wa"></div>
+            <div class="act"><button class="btn primary" data-exp="wa">Crear sticker WebP</button></div>
+          </div>
+          <div class="fmt">
+            <div class="ico tg">TG</div>
+            <h3>Sticker de video de Telegram</h3>
+            <p>WEBM VP9 sin audio, lado mayor de 512 px. Súbelo con el bot @Stickers (comando /newvideo).</p>
+            <div class="specs" id="spec-tg"></div>
+            <div class="act"><button class="btn primary" data-exp="tg">Crear sticker WEBM</button></div>
+          </div>
+        </div>
+        <details class="opts">
+          <summary>Opciones de calidad</summary>
+          <div class="opts-grid">
+            <div class="field"><div class="lbl"><label for="eColors">Colores del GIF</label></div>
+              <select id="eColors" data-k="exp.colors" data-num="1"><option value="256">256 · máxima</option><option value="128">128</option><option value="64">64</option><option value="32">32 · muy ligero</option></select></div>
+            <div class="field"><div class="lbl"><label for="eTarget">Peso máximo del GIF</label></div>
+              <select id="eTarget" data-k="exp.target" data-num="1"><option value="0">Sin límite</option><option value="1024">1 MB</option><option value="2048">2 MB</option><option value="5120">5 MB</option><option value="8192">8 MB</option></select></div>
+            <div class="field"><div class="lbl"><label for="eDither">Difuminado</label></div>
+              <select id="eDither" data-k="exp.dither"><option value="on">Activado · degradados suaves</option><option value="off">Desactivado · archivo más ligero</option></select></div>
+            <div class="field"><div class="lbl"><label for="eLoops">Repeticiones del MP4</label></div>
+              <select id="eLoops" data-k="exp.loops" data-num="1"><option value="1">1 vez</option><option value="2">2 veces</option><option value="3">3 veces</option><option value="5">5 veces</option></select></div>
+          </div>
+        </details>
+        <p class="eyebrow" style="margin-top:18px">Archivos listos</p>
+        <div class="results" id="results"><div class="empty" id="resEmpty">Aquí aparecerán tus archivos para guardar y enviar.</div></div>
+        <p class="hint">Para enviarlo: guarda el archivo y adjúntalo en el chat desde la galería o Archivos. En WhatsApp, un MP4 corto se puede enviar como GIF con el interruptor «GIF». Para usar el WebP como sticker en WhatsApp hace falta una app de paquetes de stickers.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="rec-host" id="recHost" aria-hidden="true"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tick0 = () => new Promise(r => setTimeout(r, 0));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+const S = {
+  frames: [], sel: 0, isDemo: false, playing: true,
+  canvas: { aspect: 'orig', size: 480, fit: 'cover', bg: 'transparent', bgColor: '#ffffff', shape: 'rect' },
+  time: { fps: 12, speed: 1, mode: 'normal', a: 0, b: -1 },
+  text: { value: '', effect: 'none', font: 'meme', pos: 'bottom', size: 14, color: '#ffffff', stroke: '#000000', sw: 14 },
+  filt: { b: 100, c: 100, s: 100, h: 0, bl: 0 },
+  exp: { colors: 256, target: 0, dither: 'on', loops: 1 }
+};
+const getP = p => { const [a, b] = p.split('.'); return S[a][b]; };
+const setP = (p, v) => { const [a, b] = p.split('.'); S[a][b] = v; };
+
+/* ---------- icons ---------- */
+const IC = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'
+};
+
+/* ---------- toast / busy ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, Math.max(3800, msg.length * 65)); }
+let busyOn = false;
+function busy(label, frac) {
+  if (label === null) { busyOn = false; $('#busy').hidden = true; $$('[data-exp],#vGo,#lGo').forEach(b => b.disabled = false); return; }
+  busyOn = true; $('#busy').hidden = false; $$('[data-exp],#vGo,#lGo').forEach(b => b.disabled = true);
+  $('#busyLbl').textContent = label;
+  const p = clamp(frac || 0, 0, 1); $('#busyBar').style.width = (p * 100).toFixed(1) + '%'; $('#busyPct').textContent = Math.round(p * 100) + ' %';
+}
+
+/* ---------- frames ---------- */
+function thumbOf(c) {
+  const t = mk(60, 60), x = t.getContext('2d');
+  if (c) { const s = Math.max(60 / c.width, 60 / c.height); const w = c.width * s, h = c.height * s; x.drawImage(c, (60 - w) / 2, (60 - h) / 2, w, h); }
+  else { x.fillStyle = '#C9CDD6'; x.font = '700 22px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('Aa', 30, 31); }
+  return t;
+}
+function toCanvas(src, sw, sh, max = 720) {
+  const s = Math.min(1, max / Math.max(sw, sh)); const w = Math.max(1, Math.round(sw * s)), h = Math.max(1, Math.round(sh * s));
+  const c = mk(w, h); c.getContext('2d').drawImage(src, 0, 0, w, h); return c;
+}
+function addFrame(c, delay) { const f = { c, delay: Math.round(delay), th: thumbOf(c) }; S.frames.push(f); return f; }
+function startImport() {
+  if (S.isDemo) { S.frames = []; S.isDemo = false; S.text.value = ''; S.text.effect = 'none'; syncInputs(); }
+}
+function framesChanged(selectLast) {
+  const n = S.frames.length;
+  S.time.a = clamp(S.time.a, 0, Math.max(0, n - 1));
+  S.time.b = n ? n - 1 : -1;
+  if (selectLast) S.sel = Math.max(0, n - 1); S.sel = clamp(S.sel, 0, Math.max(0, n - 1));
+  $('#demoBadge').hidden = !S.isDemo;
+  syncTrim(); renderStrip(); syncFrameTools(); invalidate();
+}
+
+/* ---------- sequence + rendering ---------- */
+let seqCache = null;
+function invalidate() { seqCache = null; pk = 0; updateMeta(); render(); }
+function getSeq() {
+  if (seqCache) return seqCache;
+  const n = S.frames.length; if (!n) return seqCache = [];
+  const a = clamp(S.time.a, 0, n - 1), b = S.time.b < 0 ? n - 1 : clamp(S.time.b, a, n - 1);
+  let idx = []; for (let i = a; i <= b; i++) idx.push(i);
+  if (S.time.mode === 'reverse') idx.reverse();
+  if (S.time.mode === 'boomerang' && idx.length > 2) idx = idx.concat(idx.slice(1, -1).reverse());
+  return seqCache = idx.map(i => ({ i, d: Math.max(20, Math.round(S.frames[i].delay / S.time.speed)) }));
+}
+const seqMs = seq => seq.reduce((s, x) => s + x.d, 0);
+function limitSeq(seq, maxMs, minD = 20) {
+  const out = []; let t = 0;
+  for (const s of seq) { const d = Math.max(minD, s.d); if (t + d > maxMs && out.length) break; out.push({ i: s.i, d }); t += d; }
+  return out;
+}
+function srcAspect() { const f = S.frames.find(f => f.c); return f ? f.c.width / f.c.height : 1; }
+function aspect() { const m = { '1:1': 1, '4:5': .8, '9:16': 9 / 16, '16:9': 16 / 9 }; return S.canvas.aspect === 'orig' ? srcAspect() : m[S.canvas.aspect]; }
+function dims(max, even) {
+  const a = aspect(); let w, h;
+  if (a >= 1) { w = max; h = Math.round(max / a); } else { h = max; w = Math.round(max * a); }
+  if (even) { w -= w % 2; h -= h % 2; }
+  return [Math.max(2, w), Math.max(2, h)];
+}
+function filterStr() {
+  const f = S.filt;
+  if (f.b === 100 && f.c === 100 && f.s === 100 && f.h === 0 && f.bl === 0 && !f.gray && !f.sep) return 'none';
+  return `brightness(${f.b}%) contrast(${f.c}%) saturate(${f.s}%) hue-rotate(${f.h}deg) grayscale(${f.gray || 0}%) sepia(${f.sep || 0}%) blur(${f.bl}px)`;
+}
+function shapeClip(ctx, W, H) {
+  if (S.canvas.shape === 'rect') return;
+  ctx.beginPath();
+  if (S.canvas.shape === 'circle') ctx.ellipse(W / 2, H / 2, W / 2, H / 2, 0, 0, Math.PI * 2);
+  else { const r = Math.min(W, H) * 0.14; ctx.moveTo(r, 0); ctx.arcTo(W, 0, W, H, r); ctx.arcTo(W, H, 0, H, r); ctx.arcTo(0, H, 0, 0, r); ctx.arcTo(0, 0, W, 0, r); ctx.closePath(); }
+  ctx.clip();
+}
+function drawFrame(ctx, W, H, i, k, n, fill) {
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  if (fill) { ctx.fillStyle = fill; ctx.fillRect(0, 0, W, H); }
+  shapeClip(ctx, W, H);
+  if (S.canvas.bg === 'color') { ctx.fillStyle = S.canvas.bgColor; ctx.fillRect(0, 0, W, H); }
+  const f = S.frames[i];
+  if (f && f.c) {
+    const fs = filterStr(); if (fs !== 'none') ctx.filter = fs;
+    const c = f.c, s = S.canvas.fit === 'cover' ? Math.max(W / c.width, H / c.height) : Math.min(W / c.width, H / c.height);
+    const w = c.width * s, h = c.height * s;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(c, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.filter = 'none';
+  }
+  drawText(ctx, W, H, k, n);
+  ctx.restore();
+}
+const FONTS = { meme: '"Anton", Impact, "Arial Black", sans-serif', round: '"Bricolage Grotesque", "Arial Rounded MT Bold", system-ui, sans-serif', mono: '"JetBrains Mono", ui-monospace, monospace', serif: 'Georgia, "Times New Roman", serif' };
+const rnd = n => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+function wrapLines(ctx, text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (!words.length) { out.push(''); continue; }
+    let line = words[0];
+    for (let i = 1; i < words.length; i++) { const t = line + ' ' + words[i]; if (ctx.measureText(t).width <= maxW) line = t; else { out.push(line); line = words[i]; } }
+    out.push(line);
+  }
+  return out;
+}
+function drawText(ctx, W, H, k, n) {
+  const T = S.text, txt = T.value.replace(/\s+$/, '');
+  if (!txt.trim()) return;
+  const t = n > 1 ? k / n : 0, E = T.effect;
+  let px = Math.max(8, H * T.size / 100);
+  ctx.font = `${T.font === 'meme' ? 400 : 800} ${px}px ${FONTS[T.font]}`;
+  let lines = wrapLines(ctx, txt, W * 0.9);
+  const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+  if (widest > W * 0.94) { px *= (W * 0.94) / widest; ctx.font = `${T.font === 'meme' ? 400 : 800} ${px}px ${FONTS[T.font]}`; }
+  const lh = px * 1.12, total = lh * lines.length;
+  const y0 = T.pos === 'top' ? H * 0.06 + lh / 2 : T.pos === 'center' ? H / 2 - total / 2 + lh / 2 : H * 0.94 - total + lh / 2;
+  const cx = W / 2, cy = y0 + (total - lh) / 2;
+  let scale = 1, dx = 0, dy = 0, alpha = 1;
+  if (E === 'pulse') scale = 1 + 0.12 * Math.sin(2 * Math.PI * t);
+  if (E === 'zoom') { const p = Math.min(1, t * 3); scale = p < 1 ? 0.2 + 1.0 * (1 - Math.pow(1 - p, 3)) + 0.08 * Math.sin(p * Math.PI) : 1; alpha = Math.min(1, t * 6); }
+  if (E === 'shake') { dx = (rnd(k * 2) - .5) * px * .22; dy = (rnd(k * 2 + 1) - .5) * px * .22; }
+  if (E === 'neon') alpha = (k % 7 === 5 || k % 11 === 3) ? 0.3 : 1;
+  const totalChars = lines.reduce((s, l) => s + l.length, 0);
+  const reveal = E === 'type' ? Math.ceil(totalChars * Math.min(1, (k + 1) / Math.max(1, n * 0.7))) : Infinity;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx + dx, cy + dy); ctx.scale(scale, scale); ctx.translate(-cx, -cy);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  const sw = px * T.sw / 100;
+  const glyphs = []; let j = 0;
+  lines.forEach((line, li) => {
+    const lw = ctx.measureText(line).width, x0 = cx - lw / 2, y = y0 + li * lh;
+    for (let ci = 0; ci < line.length; ci++, j++) {
+      if (j >= reveal) return;
+      const ch = line[ci]; if (ch === ' ') continue;
+      const x = x0 + ctx.measureText(line.slice(0, ci)).width;
+      const yy = y + (E === 'wave' ? Math.sin(2 * Math.PI * t * 2 - j * 0.55) * px * 0.16 : 0);
+      const col = E === 'rainbow' ? `hsl(${((t * 360) + j * 28) % 360} 95% 58%)` : T.color;
+      glyphs.push([ch, x, yy, col]);
+    }
+  });
+  if (sw > 0) { ctx.strokeStyle = T.stroke; ctx.lineWidth = sw * 2; for (const g of glyphs) ctx.strokeText(g[0], g[1], g[2]); }
+  if (E === 'neon') { ctx.shadowColor = T.color; ctx.shadowBlur = px * 0.45; }
+  for (const g of glyphs) { ctx.fillStyle = g[3]; ctx.fillText(g[0], g[1], g[2]); }
+  ctx.restore();
+}
+
+/* ---------- preview loop ---------- */
+const pv = $('#pv'), pctx = pv.getContext('2d');
+let pk = 0, plast = 0;
+function render() {
+  const [W, H] = dims(S.canvas.size);
+  if (pv.width !== W || pv.height !== H) { pv.width = W; pv.height = H; }
+  const seq = getSeq();
+  if (!seq.length) { pctx.clearRect(0, 0, W, H); return; }
+  let k = pk % seq.length;
+  if (!S.playing) { const f = seq.findIndex(s => s.i === S.sel); k = f < 0 ? 0 : f; }
+  drawFrame(pctx, W, H, seq[k].i, k, seq.length);
+}
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!S.playing) return;
+  const seq = getSeq(); if (!seq.length) return;
+  if (ts - plast >= seq[pk % seq.length].d) { plast = ts; pk = (pk + 1) % seq.length; render(); }
+}
+function syncPlay() { const b = $('#playBtn'); b.innerHTML = S.playing ? IC.pause : IC.play; b.setAttribute('aria-label', S.playing ? 'Pausar' : 'Reproducir'); }
+$('#playBtn').onclick = () => { S.playing = !S.playing; syncPlay(); renderStrip(); render(); };
+
+function updateMeta() {
+  const seq = getSeq(), [W, H] = dims(S.canvas.size), ms = seqMs(seq);
+  $('#meta').textContent = `${S.frames.length} fotogramas · ${(ms / 1000).toFixed(2).replace('.', ',')} s · ${W}×${H} px`;
+  const sec = ms / 1000;
+  const chip = (txt, cls) => `<span class="chip ${cls || ''}">${txt}</span>`;
+  const [w5, h5] = dims(512);
+  $('#spec-mp4').innerHTML = chip(`${dims(S.canvas.size, true).join('×')}`) + chip('H.264 si tu navegador puede') + (sec <= 6 ? chip(`${sec.toFixed(1)} s · ideal para GIF de WhatsApp`, 'ok') : chip(`${sec.toFixed(1)} s · WhatsApp suele pedir ≤ 6 s para GIF`, 'warn'));
+  $('#spec-gif').innerHTML = chip(`${W}×${H}`) + chip(`${S.exp.colors} colores`) + chip(S.exp.target ? `≤ ${S.exp.target / 1024} MB` : 'sin límite de peso') + chip(S.canvas.bg === 'transparent' || S.canvas.shape !== 'rect' ? 'con transparencia' : 'opaco');
+  $('#spec-wa').innerHTML = chip('512×512') + chip('≤ 500 KB') + (sec <= 10 ? chip(`${sec.toFixed(1)} s ≤ 10 s`, 'ok') : chip(`se recorta a 10 s`, 'warn')) + chip(S.canvas.bg === 'transparent' ? 'fondo transparente' : 'fondo de color', S.canvas.bg === 'transparent' ? 'ok' : 'warn');
+  $('#spec-tg').innerHTML = chip(`${w5}×${h5}`) + chip('≤ 256 KB') + chip('≤ 30 fps') + (sec <= 3 ? chip(`${sec.toFixed(1)} s ≤ 3 s`, 'ok') : chip('se recorta a 3 s', 'warn'));
+}
+
+/* ---------- strip + frame tools ---------- */
+function renderStrip() {
+  const strip = $('#strip'); strip.textContent = '';
+  const n = S.frames.length, a = S.time.a, b = S.time.b < 0 ? n - 1 : S.time.b;
+  S.frames.forEach((f, i) => {
+    const el = document.createElement('button'); el.className = 'cell' + (i < a || i > b ? ' out' : '');
+    el.setAttribute('role', 'option'); el.setAttribute('aria-pressed', String(!S.playing && i === S.sel)); el.setAttribute('aria-selected', String(i === S.sel));
+    el.setAttribute('aria-label', `Fotograma ${i + 1}, ${f.delay} milisegundos`);
+    el.append(f.th);
+    const s = document.createElement('span'); s.textContent = `${i + 1} · ${f.delay}`; el.append(s);
+    el.onclick = () => { S.sel = i; S.playing = false; syncPlay(); renderStrip(); syncFrameTools(); render(); };
+    strip.append(el);
+  });
+  if (!n) { const e = document.createElement('span'); e.style.cssText = 'color:#9BA2B3;font-size:.8rem;padding:18px 10px;display:block'; e.textContent = 'Sin fotogramas. Añade fotos, un video o texto.'; strip.append(e); }
+}
+function syncFrameTools() {
+  const f = S.frames[S.sel]; const has = !!f;
+  $$('.frame-tools [data-act]').forEach(b => b.disabled = !has);
+  $('#fDelay').disabled = !has; $('#fDelay').value = has ? f.delay : '';
+}
+$$('.frame-tools [data-act]').forEach(b => b.onclick = () => {
+  const i = S.sel, F = S.frames; if (!F[i]) return;
+  const act = b.dataset.act;
+  if (act === 'left' && i > 0) { [F[i - 1], F[i]] = [F[i], F[i - 1]]; S.sel--; }
+  if (act === 'right' && i < F.length - 1) { [F[i + 1], F[i]] = [F[i], F[i + 1]]; S.sel++; }
+  if (act === 'dup') { const f = F[i]; F.splice(i + 1, 0, { c: f.c, delay: f.delay, th: thumbOf(f.c) }); S.sel++; }
+  if (act === 'del') { F.splice(i, 1); }
+  S.isDemo = S.isDemo && act !== 'del' ? S.isDemo : S.isDemo;
+  framesChanged(false);
+});
+$('#fDelay').onchange = e => { const f = S.frames[S.sel]; if (!f) return; f.delay = clamp(Math.round(+e.target.value || 100), 20, 10000); e.target.value = f.delay; renderStrip(); invalidate(); };
+$('#clearAll').onclick = () => { S.frames = []; S.isDemo = false; S.sel = 0; framesChanged(false); toast('Fotogramas vaciados'); };
+
+/* ---------- trim ---------- */
+function syncTrim() {
+  const n = S.frames.length, max = Math.max(0, n - 1);
+  const A = $('#tA'), B = $('#tB'); A.max = B.max = max;
+  A.value = S.time.a; B.value = S.time.b < 0 ? max : S.time.b;
+  $('#tAO').textContent = n ? +A.value + 1 : '–'; $('#tBO').textContent = n ? +B.value + 1 : '–';
+}
+$('#tA').oninput = e => { S.time.a = +e.target.value; if (S.time.b >= 0 && S.time.a > S.time.b) S.time.b = S.time.a; syncTrim(); renderStrip(); invalidate(); };
+$('#tB').oninput = e => { S.time.b = +e.target.value; if (S.time.b < S.time.a) S.time.a = S.time.b; syncTrim(); renderStrip(); invalidate(); };
+
+/* ---------- bindings ---------- */
+function syncInputs() {
+  $$('.seg[data-k]').forEach(seg => { const cur = String(getP(seg.dataset.k)); seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === cur))); });
+  $$('[data-k]:not(.seg)').forEach(el => { el.value = getP(el.dataset.k); });
+  $$('output[data-for]').forEach(o => { const v = getP(o.dataset.for), k = o.dataset.for;
+    o.textContent = k === 'time.fps' ? `${v} fps · ${Math.round(1000 / v)} ms` : k === 'filt.h' ? `${v}°` : k === 'filt.bl' ? `${v} px` : k.startsWith('filt') || k === 'text.size' || k === 'text.sw' ? `${v} %` : v; });
+}
+function onChange(k) {
+  if (k === 'time.fps') { const d = Math.round(1000 / S.time.fps); S.frames.forEach(f => f.delay = d); renderStrip(); syncFrameTools(); }
+  if (k === 'text.font') document.fonts && document.fonts.load(`40px ${FONTS[S.text.font]}`).then(render, () => {});
+  syncInputs(); invalidate();
+}
+$$('.seg[data-k]').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  let v = b.dataset.v; if (seg.dataset.num) v = +v;
+  setP(seg.dataset.k, v); onChange(seg.dataset.k);
+}));
+$$('[data-k]:not(.seg)').forEach(el => {
+  const live = el.type === 'range' || el.tagName === 'TEXTAREA' || el.type === 'color';
+  el.addEventListener(live ? 'input' : 'change', () => {
+    const v = (el.type === 'range' || el.dataset.num) ? +el.value : el.value;
+    setP(el.dataset.k, v); onChange(el.dataset.k);
+  });
+});
+const PRESETS = {
+  none: { b: 100, c: 100, s: 100, h: 0, bl: 0, gray: 0, sep: 0 }, vivid: { b: 105, c: 118, s: 160, h: 0, bl: 0, gray: 0, sep: 0 },
+  bw: { b: 105, c: 112, s: 0, h: 0, bl: 0, gray: 100, sep: 0 }, noir: { b: 92, c: 165, s: 0, h: 0, bl: 0, gray: 100, sep: 0 },
+  sepia: { b: 104, c: 96, s: 110, h: 0, bl: 0, gray: 0, sep: 85 }, cold: { b: 102, c: 106, s: 115, h: 14, bl: 0, gray: 0, sep: 0 },
+  warm: { b: 106, c: 104, s: 125, h: -14, bl: 0, gray: 0, sep: 22 }, faded: { b: 112, c: 78, s: 70, h: 0, bl: 0, gray: 0, sep: 12 }
+};
+$('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Object.assign(S.filt, PRESETS[b.dataset.p]); $$('#presets button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); onChange('filt.b'); });
+
+/* tabs */
+$$('[role=tab]').forEach(t => t.onclick = () => {
+  $$('[role=tab]').forEach(x => { const on = x === t; x.setAttribute('aria-selected', String(on)); $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+});
+
+/* ---------- importers ---------- */
+$('#inImg').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  startImport(); busy('Cargando fotos…', 0);
+  let ok = 0;
+  for (let i = 0; i < files.length; i++) {
+    try { const bmp = await createImageBitmap(files[i]); addFrame(toCanvas(bmp, bmp.width, bmp.height), 500); bmp.close && bmp.close(); ok++; }
+    catch { toast(`No se pudo abrir «${files[i].name}». Prueba con JPG o PNG.`); }
+    busy('Cargando fotos…', (i + 1) / files.length); await tick0();
+  }
+  busy(null); framesChanged(true);
+  if (ok) toast(`${ok} foto${ok > 1 ? 's' : ''} añadida${ok > 1 ? 's' : ''} · 500 ms cada una`);
+};
+$('#inAnim').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) importAnim(file); };
+async function importAnim(file) {
+  startImport();
+  const type = file.type || (/\.webp$/i.test(file.name) ? 'image/webp' : /\.png$/i.test(file.name) ? 'image/png' : 'image/gif');
+  if ('ImageDecoder' in window) {
+    try {
+      busy('Leyendo animación…', 0);
+      const dec = new ImageDecoder({ data: await file.arrayBuffer(), type });
+      await dec.tracks.ready; const n = dec.tracks.selectedTrack.frameCount;
+      for (let i = 0; i < n; i++) {
+        const { image } = await dec.decode({ frameIndex: i });
+        const d = image.duration ? image.duration / 1000 : 100;
+        addFrame(toCanvas(image, image.displayWidth, image.displayHeight), Math.max(20, d)); image.close();
+        busy('Leyendo animación…', (i + 1) / n); if (i % 3 === 0) await tick0();
+      }
+      dec.close(); busy(null); framesChanged(true); toast(`${n} fotogramas importados. Ya puedes editarlos.`); return;
+    } catch { busy(null); }
+  }
+  try { const bmp = await createImageBitmap(file); addFrame(toCanvas(bmp, bmp.width, bmp.height), 500); framesChanged(true); toast('Tu navegador solo leyó el primer fotograma. Chrome o Edge leen la animación completa.'); }
+  catch { toast('No se pudo abrir el archivo.'); }
+}
+const vid = $('#vid'); let vURL = null;
+function openVideo(file) {
+  if (vURL) URL.revokeObjectURL(vURL);
+  vURL = URL.createObjectURL(file); vid.src = vURL; $('#videoPanel').hidden = false;
+  vid.onloadedmetadata = () => {
+    const d = vid.duration || 1; ['#vStart', '#vEnd'].forEach(s => $(s).max = d.toFixed(2));
+    $('#vStart').value = 0; $('#vEnd').value = Math.min(d, 5).toFixed(2); vLabels();
+    $('#videoPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  vid.onerror = () => { toast('Este video no se puede leer en tu navegador. Prueba con MP4.'); $('#videoPanel').hidden = true; };
+}
+const fmtS = s => (+s).toFixed(1).replace('.', ',') + ' s';
+function vLabels() {
+  const a = +$('#vStart').value, b = +$('#vEnd').value, fps = +$('#vFps').value;
+  $('#vStartO').textContent = fmtS(a); $('#vEndO').textContent = fmtS(b);
+  const n = Math.min(240, Math.max(1, Math.round((b - a) * fps)));
+  $('#vInfo').textContent = `${fmtS(Math.max(0, b - a))} → ${n} fotogramas`;
+}
+$('#vStart').oninput = () => { if (+$('#vStart').value >= +$('#vEnd').value) $('#vEnd').value = Math.min(+$('#vEnd').max, +$('#vStart').value + 0.1); vLabels(); vid.currentTime = +$('#vStart').value; };
+$('#vEnd').oninput = () => { if (+$('#vEnd').value <= +$('#vStart').value) $('#vStart').value = Math.max(0, +$('#vEnd').value - 0.1); vLabels(); vid.currentTime = +$('#vEnd').value; };
+$('#vFps').onchange = vLabels;
+$('#inVid').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f); };
+$('#inCam').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f); };
+$('#vCancel').onclick = () => { vid.pause(); $('#videoPanel').hidden = true; };
+function seek(t) { return new Promise(r => { let done = false; const h = () => { if (done) return; done = true; vid.removeEventListener('seeked', h); r(); }; vid.addEventListener('seeked', h); vid.currentTime = t; setTimeout(h, 1500); }); }
+$('#vGo').onclick = async () => {
+  const a = +$('#vStart').value, b = +$('#vEnd').value, fps = +$('#vFps').value;
+  const n = Math.min(240, Math.max(1, Math.round((b - a) * fps)));
+  vid.pause(); startImport(); busy('Extrayendo fotogramas…', 0);
+  for (let i = 0; i < n; i++) {
+    await seek(a + i / fps);
+    addFrame(toCanvas(vid, vid.videoWidth, vid.videoHeight, 640), 1000 / fps);
+    busy('Extrayendo fotogramas…', (i + 1) / n);
+  }
+  S.time.fps = fps; busy(null); $('#videoPanel').hidden = true; syncInputs(); framesChanged(true);
+  toast(`${n} fotogramas a ${fps} fps`);
+};
+$('#btnText').onclick = () => {
+  S.frames = []; S.isDemo = false;
+  const fps = 15; S.time.fps = fps;
+  for (let i = 0; i < 30; i++) addFrame(null, 1000 / fps);
+  if (!S.text.value.trim() || S.text.value === '¡Hola!') S.text.value = '¡Feliz\nviernes!';
+  if (S.text.effect === 'none') S.text.effect = 'wave';
+  S.text.pos = 'center'; S.text.size = 22; S.text.font = 'meme';
+  S.canvas.aspect = '1:1';
+  syncInputs(); framesChanged(false); $('#t-text').click();
+  toast('30 fotogramas de texto creados. Cambia el texto y la animación.');
+};
+/* ---------- from a link ---------- */
+const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+function normalizeLink(raw) {
+  let u; try { u = new URL(String(raw).trim()); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const h = u.hostname.replace(/^www\./, ''); let m;
+  if (/(^|\.)giphy\.com$/.test(h)) {
+    m = u.pathname.match(/\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]+)\//) || u.pathname.match(/\/(?:gifs|stickers|clips|embed)\/(?:[^/]*-)?([A-Za-z0-9]+)\/?$/);
+    if (m) return /\/stickers\//.test(u.pathname) ? `https://media.giphy.com/media/${m[1]}/giphy.gif` : `https://media.giphy.com/media/${m[1]}/giphy.mp4`;
+  }
+  if (h === 'i.imgur.com' && /\.gifv$/i.test(u.pathname)) return `https://i.imgur.com${u.pathname.replace(/\.gifv$/i, '.mp4')}`;
+  if (h === 'imgur.com' && (m = u.pathname.match(/^\/([A-Za-z0-9]{5,8})\/?$/))) return `https://i.imgur.com/${m[1]}.mp4`;
+  return u.href;
+}
+async function readWithProgress(r, label) {
+  const total = +r.headers.get('content-length') || 0, LIMIT = 60 * 1024 * 1024;
+  const type = (r.headers.get('content-type') || '').split(';')[0].trim();
+  if (!r.body || !r.body.getReader) { const b = await r.blob(); return new Blob([b], { type }); }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    if (got > LIMIT) { rd.cancel(); throw new Error('El archivo pesa más de 60 MB. Recórtalo antes.'); }
+    busy(`${label} · ${(got / 1048576).toFixed(1).replace('.', ',')} MB`, total ? got / total : 0.5);
+  }
+  return new Blob(parts, { type });
+}
+const isMedia = t => /^(video|image)\//.test(t || '');
+async function fetchMedia(url) {
+  try {
+    const r = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (r.ok && isMedia(r.headers.get('content-type'))) return await readWithProgress(r, 'Descargando');
+  } catch (e) { if (/MB/.test(e.message || '')) throw e; }
+  if (!IN_CLAUDE) {
+    let r = null;
+    try { r = await fetch('/api/fetch?url=' + encodeURIComponent(url)); } catch {}
+    if (r) {
+      const ct = r.headers.get('content-type') || '';
+      if (r.ok && isMedia(ct)) return await readWithProgress(r, 'Descargando');
+      if (ct.includes('application/json')) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'No se pudo traer ese enlace.'); }
+    }
+  }
+  throw new Error(IN_CLAUDE
+    ? 'Dentro de Claude esta página no puede abrir enlaces de otros sitios. Abre Bucle desde su dirección propia, o descarga el archivo y usa «Video» o «GIF / WebP».'
+    : 'No se pudo traer ese enlace. Comprueba que el video sea público, o descárgalo y usa «Video».');
+}
+$('#btnLink').onclick = () => { $('#linkPanel').hidden = false; $('#lUrl').focus(); $('#linkPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+$('#lCancel').onclick = () => { $('#linkPanel').hidden = true; };
+$('#lPaste').onclick = async () => {
+  try { const t = navigator.clipboard && await navigator.clipboard.readText(); if (t && t.trim()) { $('#lUrl').value = t.trim(); return; } } catch {}
+  $('#lUrl').focus(); toast('Mantén pulsado el campo del enlace y elige «Pegar».');
+};
+$('#lUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#lGo').click(); } });
+document.addEventListener('paste', e => {
+  const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+  const t = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
+  if (/^https?:\/\/\S+$/.test(t)) { $('#lUrl').value = t; $('#btnLink').click(); }
+});
+$('#lGo').onclick = async () => {
+  if (busyOn) return;
+  const url = normalizeLink($('#lUrl').value);
+  if (!url) { toast('Escribe un enlace completo que empiece por https://'); $('#lUrl').focus(); return; }
+  try {
+    busy('Conectando…', 0);
+    const blob = await fetchMedia(url);
+    busy(null);
+    const ext = (blob.type.split('/')[1] || 'bin').replace('quicktime', 'mov');
+    const file = new File([blob], 'enlace.' + ext, { type: blob.type });
+    $('#linkPanel').hidden = true;
+    if (blob.type.startsWith('video/')) { openVideo(file); toast('Video cargado. Elige el tramo y pulsa «Convertir a fotogramas».'); }
+    else await importAnim(file);
+  } catch (e) { busy(null); toast(e.message || 'No se pudo traer ese enlace.'); }
+};
+$('#btnDemo').onclick = () => { makeDemo(); toast('Ejemplo cargado'); };
+
+/* ---------- demo ---------- */
+function makeDemo() {
+  S.frames = []; S.isDemo = true;
+  const N = 18, Z = 480;
+  for (let i = 0; i < N; i++) {
+    const c = mk(Z, Z), x = c.getContext('2d'), t = i / N;
+    const h = Math.sin(Math.PI * t), floor = 392, r = 74;
+    const sq = Math.pow(1 - h, 6);
+    const sx = 1 + 0.28 * sq, sy = 1 - 0.24 * sq;
+    const cy = floor - r * sy - h * 190;
+    x.fillStyle = 'rgba(20,22,27,' + (0.28 - 0.18 * h) + ')';
+    x.beginPath(); x.ellipse(240, floor + 6, r * (1.1 - 0.45 * h), 12 * (1 - 0.5 * h), 0, 0, Math.PI * 2); x.fill();
+    x.save(); x.translate(240, cy); x.scale(sx, sy);
+    const g = x.createRadialGradient(-26, -30, 8, 0, 0, r);
+    g.addColorStop(0, '#FFE27A'); g.addColorStop(0.55, '#FFC21A'); g.addColorStop(1, '#E58A00');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 6; x.strokeStyle = '#14161B'; x.stroke();
+    x.fillStyle = '#14161B';
+    x.beginPath(); x.ellipse(-22, -8, 8, sq > .5 ? 3 : 11, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(22, -8, 8, sq > .5 ? 3 : 11, 0, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 5; x.beginPath(); x.arc(0, 14, 18, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke();
+    x.restore();
+    addFrame(c, 55);
+  }
+  Object.assign(S.canvas, { aspect: 'orig', size: 480, fit: 'cover', bg: 'transparent', shape: 'rect' });
+  Object.assign(S.time, { fps: 18, speed: 1, mode: 'normal', a: 0, b: -1 });
+  Object.assign(S.text, { value: '¡Hola!', effect: 'pulse', font: 'meme', pos: 'top', size: 17, color: '#ffffff', stroke: '#14161b', sw: 14 });
+  Object.assign(S.filt, PRESETS.none);
+  S.sel = 0; syncInputs(); framesChanged(false);
+}
+
+/* ---------- GIF encoder (median cut + LZW + frame diffing) ---------- */
+class BW {
+  constructor() { this.buf = new Uint8Array(1 << 20); this.n = 0; }
+  need(k) { if (this.n + k > this.buf.length) { let L = this.buf.length * 2; while (L < this.n + k) L *= 2; const nb = new Uint8Array(L); nb.set(this.buf.subarray(0, this.n)); this.buf = nb; } }
+  byte(b) { this.need(1); this.buf[this.n++] = b; }
+  u16(v) { this.byte(v & 255); this.byte((v >> 8) & 255); }
+  str(s) { for (let i = 0; i < s.length; i++) this.byte(s.charCodeAt(i)); }
+  bytes(a, len) { this.need(len); this.buf.set(a.subarray(0, len), this.n); this.n += len; }
+  out() { return this.buf.slice(0, this.n); }
+}
+function lzw(w, minCode, px) {
+  w.byte(minCode);
+  const clear = 1 << minCode, eoi = clear + 1;
+  let size = minCode + 1, next = eoi + 1;
+  const dict = new Map();
+  const blk = new Uint8Array(255); let bl = 0, buf = 0, cnt = 0;
+  const put = b => { blk[bl++] = b; if (bl === 255) { w.byte(255); w.bytes(blk, 255); bl = 0; } };
+  const emit = c => { buf |= c << cnt; cnt += size; while (cnt >= 8) { put(buf & 255); buf >>>= 8; cnt -= 8; } };
+  emit(clear);
+  let pre = px[0];
+  for (let i = 1; i < px.length; i++) {
+    const k = px[i], key = (pre << 8) | k, v = dict.get(key);
+    if (v !== undefined) { pre = v; continue; }
+    emit(pre);
+    if (next === 4096) { emit(clear); dict.clear(); next = eoi + 1; size = minCode + 1; }
+    else { if (next >= (1 << size)) size++; dict.set(key, next++); }
+    pre = k;
+  }
+  emit(pre); emit(eoi);
+  if (cnt > 0) put(buf & 255);
+  if (bl) { w.byte(bl); w.bytes(blk, bl); }
+  w.byte(0);
+}
+function medianCut(px, n, maxC) {
+  if (!n) return [[0, 0, 0]];
+  const idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i;
+  const stat = b => {
+    let r0 = 255, g0 = 255, b0 = 255, r1 = 0, g1 = 0, b1 = 0;
+    for (let i = b.s; i < b.e; i++) { const o = idx[i] * 3, r = px[o], g = px[o + 1], bb = px[o + 2];
+      if (r < r0) r0 = r; if (r > r1) r1 = r; if (g < g0) g0 = g; if (g > g1) g1 = g; if (bb < b0) b0 = bb; if (bb > b1) b1 = bb; }
+    const rr = (r1 - r0) * 1.0, gr = (g1 - g0) * 1.2, br = (b1 - b0) * 0.9;
+    b.ch = rr >= gr && rr >= br ? 0 : gr >= br ? 1 : 2; b.range = Math.max(rr, gr, br);
+    b.score = b.e - b.s > 1 ? b.range * Math.sqrt(b.e - b.s) : -1; return b;
+  };
+  const boxes = [stat({ s: 0, e: n })];
+  while (boxes.length < maxC) {
+    let bi = -1, best = 0; for (let i = 0; i < boxes.length; i++) if (boxes[i].score > best) { best = boxes[i].score; bi = i; }
+    if (bi < 0) break;
+    const b = boxes[bi], ch = b.ch;
+    idx.subarray(b.s, b.e).sort((x, y) => px[x * 3 + ch] - px[y * 3 + ch]);
+    const m = (b.s + b.e) >> 1;
+    boxes.splice(bi, 1, stat({ s: b.s, e: m }), stat({ s: m, e: b.e }));
+  }
+  return boxes.map(b => { let r = 0, g = 0, bb = 0; const c = b.e - b.s; for (let i = b.s; i < b.e; i++) { const o = idx[i] * 3; r += px[o]; g += px[o + 1]; bb += px[o + 2]; } return [Math.round(r / c), Math.round(g / c), Math.round(bb / c)]; });
+}
+async function encodeGIF(W, H, colors, dither, onP) {
+  const seq = getSeq(); const trans = S.canvas.bg !== 'color' || S.canvas.shape !== 'rect';
+  const cv = mk(W, H), ctx = cv.getContext('2d', { willReadFrequently: true });
+  const frames = [];
+  for (let k = 0; k < seq.length; k++) {
+    drawFrame(ctx, W, H, seq[k].i, k, seq.length);
+    frames.push({ data: ctx.getImageData(0, 0, W, H).data, d: seq[k].d });
+    onP(0.3 * (k + 1) / seq.length); if (k % 3 === 0) await tick0();
+  }
+  // sample pixels across all frames
+  const P = W * H, totalPx = P * frames.length, step = Math.max(1, Math.floor(totalPx / 120000));
+  const samp = new Uint8Array(Math.ceil(totalPx / step) * 3 + 3); let sn = 0;
+  for (let f = 0; f < frames.length; f++) { const d = frames[f].data; for (let p = (f * 7) % step; p < P; p += step) { const o = p * 4; if (d[o + 3] < 128) continue; samp[sn * 3] = d[o]; samp[sn * 3 + 1] = d[o + 1]; samp[sn * 3 + 2] = d[o + 2]; sn++; } }
+  const pal = [[0, 0, 0], ...medianCut(samp, sn, colors - 1)];
+  const NP = pal.length, bits = Math.max(1, Math.ceil(Math.log2(NP))), tsize = 1 << bits, minCode = Math.max(2, bits);
+  const pr = new Int32Array(NP), pg = new Int32Array(NP), pb = new Int32Array(NP);
+  pal.forEach((c, i) => { pr[i] = c[0]; pg[i] = c[1]; pb[i] = c[2]; });
+  const cache = new Int16Array(1 << 18).fill(-1);
+  const near = (r, g, b) => {
+    const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let v = cache[key]; if (v >= 0) return v;
+    let best = 1, bd = 1e12;
+    for (let j = 1; j < NP; j++) { const dr = r - pr[j], dg = g - pg[j], db = b - pb[j]; const dd = 2 * dr * dr + 4 * dg * dg + 3 * db * db; if (dd < bd) { bd = dd; best = j; } }
+    cache[key] = best; return best;
+  };
+  const w = new BW();
+  w.str('GIF89a'); w.u16(W); w.u16(H); w.byte(0x80 | 0x70 | (bits - 1)); w.byte(0); w.byte(0);
+  for (let i = 0; i < tsize; i++) { const c = pal[i] || [0, 0, 0]; w.byte(c[0]); w.byte(c[1]); w.byte(c[2]); }
+  w.byte(0x21); w.byte(0xFF); w.byte(11); w.str('NETSCAPE2.0'); w.byte(3); w.byte(1); w.u16(0); w.byte(0);
+  let prev = null; const cur = new Uint8Array(P);
+  const e1 = new Float32Array((W + 2) * 3), e2 = new Float32Array((W + 2) * 3);
+  for (let f = 0; f < frames.length; f++) {
+    const d = frames[f].data;
+    if (dither) {
+      let ec = e1, en = e2; ec.fill(0);
+      for (let y = 0; y < H; y++) {
+        en.fill(0);
+        for (let x = 0; x < W; x++) {
+          const p = y * W + x, o = p * 4;
+          if (trans && d[o + 3] < 128) { cur[p] = 0; continue; }
+          const q = (x + 1) * 3;
+          const r = clamp(Math.round(d[o] + ec[q]), 0, 255), g = clamp(Math.round(d[o + 1] + ec[q + 1]), 0, 255), b = clamp(Math.round(d[o + 2] + ec[q + 2]), 0, 255);
+          const ci = near(r, g, b); cur[p] = ci;
+          const er = (r - pr[ci]) * 0.85, eg = (g - pg[ci]) * 0.85, eb = (b - pb[ci]) * 0.85;
+          ec[q + 3] += er * 7 / 16; ec[q + 4] += eg * 7 / 16; ec[q + 5] += eb * 7 / 16;
+          en[q - 3] += er * 3 / 16; en[q - 2] += eg * 3 / 16; en[q - 1] += eb * 3 / 16;
+          en[q] += er * 5 / 16; en[q + 1] += eg * 5 / 16; en[q + 2] += eb * 5 / 16;
+          en[q + 3] += er / 16; en[q + 4] += eg / 16; en[q + 5] += eb / 16;
+        }
+        const t = ec; ec = en; en = t;
+      }
+    } else {
+      for (let p = 0; p < P; p++) { const o = p * 4; cur[p] = trans && d[o + 3] < 128 ? 0 : near(d[o], d[o + 1], d[o + 2]); }
+    }
+    let x0 = 0, y0 = 0, fw = W, fh = H, pix = cur, disp = trans ? 2 : 1;
+    if (!trans && prev) {
+      let ax = W, ay = H, bx = -1, by = -1;
+      for (let y = 0; y < H; y++) { const r = y * W; for (let x = 0; x < W; x++) if (cur[r + x] !== prev[r + x]) { if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; } }
+      if (bx < 0) { x0 = 0; y0 = 0; fw = 1; fh = 1; pix = new Uint8Array(1); }
+      else {
+        x0 = ax; y0 = ay; fw = bx - ax + 1; fh = by - ay + 1; pix = new Uint8Array(fw * fh);
+        for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const p = (y + y0) * W + x + x0; pix[y * fw + x] = cur[p] === prev[p] ? 0 : cur[p]; }
+      }
+    }
+    if (!trans) { if (!prev) prev = new Uint8Array(P); prev.set(cur); }
+    w.byte(0x21); w.byte(0xF9); w.byte(4); w.byte((disp << 2) | 1); w.u16(Math.max(2, Math.round(frames[f].d / 10))); w.byte(0); w.byte(0);
+    w.byte(0x2C); w.u16(x0); w.u16(y0); w.u16(fw); w.u16(fh); w.byte(0);
+    lzw(w, minCode, pix);
+    frames[f].data = null;
+    onP(0.3 + 0.7 * (f + 1) / frames.length); await tick0();
+  }
+  w.byte(0x3B);
+  return new Blob([w.out()], { type: 'image/gif' });
+}
+
+/* ---------- animated WebP muxer ---------- */
+const toBlob = (cv, type, q) => new Promise(r => cv.toBlob(r, type, q));
+function parseRiff(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), str = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  if (str(0) !== 'RIFF' || str(8) !== 'WEBP') throw new Error('webp');
+  const out = []; let o = 12;
+  while (o + 8 <= u8.length) { const id = str(o), sz = dv.getUint32(o + 4, true); out.push({ id, data: u8.subarray(o + 8, o + 8 + sz) }); o += 8 + sz + (sz & 1); }
+  return out;
+}
+function chunkBytes(id, data) {
+  const pad = data.length & 1, b = new Uint8Array(8 + data.length + pad);
+  for (let i = 0; i < 4; i++) b[i] = id.charCodeAt(i);
+  new DataView(b.buffer).setUint32(4, data.length, true); b.set(data, 8); return b;
+}
+const u24 = (a, o, v) => { a[o] = v & 255; a[o + 1] = (v >> 8) & 255; a[o + 2] = (v >> 16) & 255; };
+function muxWebP(W, H, frames) {
+  const parts = [];
+  const vp8x = new Uint8Array(10); vp8x[0] = 0x10 | 0x02; u24(vp8x, 4, W - 1); u24(vp8x, 7, H - 1);
+  parts.push(chunkBytes('VP8X', vp8x));
+  parts.push(chunkBytes('ANIM', new Uint8Array(6)));
+  for (const f of frames) {
+    const subs = f.chunks.filter(c => c.id === 'ALPH' || c.id === 'VP8 ' || c.id === 'VP8L').map(c => chunkBytes(c.id, c.data));
+    const len = 16 + subs.reduce((s, c) => s + c.length, 0), p = new Uint8Array(len);
+    u24(p, 6, W - 1); u24(p, 9, H - 1); u24(p, 12, clamp(Math.round(f.d), 1, 0xFFFFFF)); p[15] = 0x02;
+    let o = 16; for (const c of subs) { p.set(c, o); o += c.length; }
+    parts.push(chunkBytes('ANMF', p));
+  }
+  const total = 4 + parts.reduce((s, c) => s + c.length, 0), hd = new Uint8Array(12);
+  hd.set([82, 73, 70, 70]); new DataView(hd.buffer).setUint32(4, total, true); hd.set([87, 69, 66, 80], 8);
+  return new Blob([hd, ...parts], { type: 'image/webp' });
+}
+async function encodeWebPSticker(q, stepN, onP) {
+  const seq = limitSeq(getSeq(), 10000, 20); const [w, h] = dims(512);
+  const tmp = mk(w, h), tctx = tmp.getContext('2d'), cv = mk(512, 512), ctx = cv.getContext('2d');
+  const frames = [];
+  for (let k = 0; k < seq.length; k += stepN) {
+    let d = 0; for (let j = k; j < Math.min(seq.length, k + stepN); j++) d += seq[j].d;
+    drawFrame(tctx, w, h, seq[k].i, k, seq.length);
+    ctx.clearRect(0, 0, 512, 512); ctx.drawImage(tmp, (512 - w) >> 1, (512 - h) >> 1);
+    const b = await toBlob(cv, 'image/webp', q);
+    if (!b || b.type !== 'image/webp') throw new Error('nowebp');
+    frames.push({ chunks: parseRiff(new Uint8Array(await b.arrayBuffer())), d });
+    onP((k + 1) / seq.length);
+  }
+  return muxWebP(512, 512, frames);
+}
+
+/* ---------- video via MediaRecorder ---------- */
+function pickMime(list) { if (!window.MediaRecorder) return null; return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || null; }
+async function recordVideo(W, H, seq, mime, bps, fill, loops, onP) {
+  const cv = mk(W, H); $('#recHost').append(cv);
+  const ctx = cv.getContext('2d'); drawFrame(ctx, W, H, seq[0].i, 0, seq.length, fill);
+  const stream = cv.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps });
+  const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start(250);
+  const total = seqMs(seq) * loops; let el = 0;
+  for (let L = 0; L < loops; L++) for (let k = 0; k < seq.length; k++) {
+    drawFrame(ctx, W, H, seq[k].i, k, seq.length, fill);
+    await sleep(seq[k].d); el += seq[k].d; onP(el / total);
+  }
+  await sleep(60); rec.stop(); await stopped;
+  stream.getTracks().forEach(t => t.stop()); cv.remove();
+  return new Blob(chunks, { type: mime.split(';')[0] });
+}
+
+/* ---------- export actions ---------- */
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+const kb = b => b.size < 1024 * 1024 ? `${(b.size / 1024).toFixed(0)} KB` : `${(b.size / 1048576).toFixed(2).replace('.', ',')} MB`;
+const EXP = {
+  async gif() {
+    const target = S.exp.target * 1024; let scale = 1, colors = S.exp.colors, blob, tries = 0, W, H;
+    for (;;) {
+      [W, H] = dims(Math.round(S.canvas.size * scale));
+      const lbl = tries ? `Ajustando peso (intento ${tries + 1})…` : 'Creando GIF…';
+      blob = await encodeGIF(W, H, colors, S.exp.dither === 'on', p => busy(lbl, p));
+      if (!target || blob.size <= target || tries >= 7) break;
+      tries++; if (colors > 64 && tries % 2) colors >>= 1; else scale *= 0.82;
+    }
+    const checks = [[`${W}×${H} · ${colors} colores`, '']];
+    if (target) checks.push(blob.size <= target ? [`≤ ${S.exp.target / 1024} MB`, 'ok'] : ['No llegó al peso pedido: acorta o reduce tamaño', 'warn']);
+    return { blob, ext: 'gif', label: 'GIF', checks };
+  },
+  async mp4() {
+    const mime = pickMime(['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']);
+    if (!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Tu navegador no puede grabar video. Usa el GIF clásico.');
+    const [W, H] = dims(S.canvas.size, true), seq = getSeq();
+    const fill = S.canvas.bg === 'color' ? S.canvas.bgColor : '#ffffff';
+    const blob = await recordVideo(W, H, seq, mime, 2500000, fill, S.exp.loops, p => busy('Grabando video… (mantén esta pestaña abierta)', p));
+    const isMp4 = mime.startsWith('video/mp4'), sec = seqMs(seq) * S.exp.loops / 1000;
+    const checks = [[`${W}×${H}`, ''], isMp4 ? ['MP4 H.264', 'ok'] : ['Tu navegador solo graba WEBM: Telegram lo acepta, WhatsApp no siempre', 'warn']];
+    checks.push(sec <= 6 ? [`${sec.toFixed(1)} s`, 'ok'] : [`${sec.toFixed(1)} s · más de 6 s`, 'warn']);
+    return { blob, ext: isMp4 ? 'mp4' : 'webm', label: isMp4 ? 'Video‑GIF MP4' : 'Video‑GIF WEBM', checks };
+  },
+  async wa() {
+    const probe = await toBlob(mk(2, 2), 'image/webp', 0.8);
+    if (!probe || probe.type !== 'image/webp') throw new Error('Tu navegador no puede crear WebP. Usa Chrome, Edge o Firefox.');
+    const LIMIT = 500 * 1024; const plan = [[0.82, 1], [0.68, 1], [0.55, 1], [0.42, 1], [0.55, 2], [0.4, 2], [0.32, 3], [0.25, 4]];
+    let blob, i = 0;
+    for (; i < plan.length; i++) {
+      const [q, st] = plan[i];
+      blob = await encodeWebPSticker(q, st, p => busy(i ? `Ajustando a 500 KB (intento ${i + 1})…` : 'Creando sticker WebP…', p));
+      if (blob.size <= LIMIT) break;
+    }
+    const sec = seqMs(limitSeq(getSeq(), 10000)) / 1000;
+    const checks = [['512×512', 'ok'], blob.size <= LIMIT ? ['≤ 500 KB', 'ok'] : ['Supera 500 KB: acorta la animación', 'warn'], [`${sec.toFixed(1)} s`, sec <= 10 ? 'ok' : 'warn']];
+    if (i > 0 && blob.size <= LIMIT) checks.push([`calidad ${Math.round(plan[Math.min(i, plan.length - 1)][0] * 100)} %`, '']);
+    return { blob, ext: 'webp', label: 'Sticker WhatsApp', checks };
+  },
+  async tg() {
+    const mime = pickMime(['video/webm;codecs=vp9', 'video/webm;codecs=vp09.00.10.08', 'video/webm;codecs=vp8', 'video/webm']);
+    if (!mime || !HTMLCanvasElement.prototype.captureStream) throw new Error('Tu navegador no puede grabar WEBM. Prueba con Chrome, Edge o Firefox.');
+    const [W, H] = dims(512, true), seq = limitSeq(getSeq(), 3000, 34);
+    const fill = S.canvas.bg === 'color' ? null : null;
+    const LIMIT = 256 * 1024; let bps = 650000, blob;
+    for (let t = 0; t < 4; t++) {
+      blob = await recordVideo(W, H, seq, mime, bps, fill, 1, p => busy(t ? `Ajustando a 256 KB (intento ${t + 1})…` : 'Grabando sticker WEBM…', p));
+      if (blob.size <= LIMIT) break; bps = Math.round(bps * 0.55);
+    }
+    const sec = seqMs(seq) / 1000;
+    const checks = [[`${W}×${H}`, 'ok'], [mime.includes('vp9') || mime.includes('vp09') ? 'VP9' : 'VP8 · Telegram pide VP9', mime.includes('vp8') ? 'warn' : 'ok'], blob.size <= LIMIT ? ['≤ 256 KB', 'ok'] : ['Supera 256 KB', 'warn'], [`${sec.toFixed(1)} s`, 'ok']];
+    return { blob, ext: 'webm', label: 'Sticker Telegram', checks };
+  }
+};
+const RESULTS = [];
+$$('[data-exp]').forEach(b => b.onclick = async () => {
+  if (busyOn) return;
+  if (!getSeq().length) { toast('Primero añade fotogramas.'); return; }
+  const kind = b.dataset.exp;
+  try {
+    busy('Preparando…', 0);
+    if (document.fonts) await document.fonts.ready;
+    const r = await EXP[kind]();
+    busy(null); addResult(r, kind);
+  } catch (e) { busy(null); toast(e && e.message && !/^(webp|nowebp)$/.test(e.message) ? e.message : 'No se pudo crear el archivo en este navegador.'); }
+});
+let DL = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { DL = d; }, () => {}); } catch {}
+async function saveFile(name, blob) {
+  if (DL) {
+    try { await DL.save({ filename: name, data: blob }); toast(`Guardado: ${name}`); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return;
+      if (c === 'rate_limited') toast('Espera un momento y vuelve a intentarlo.');
+      else if (c === 'host_unavailable') toast('Esta app no puede guardar archivos. Abre Bucle en el navegador para guardarlo.');
+      else toast('No se pudo guardar el archivo aquí.');
+    }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function addResult(r, kind) {
+  const name = `bucle-${kind === 'wa' ? 'sticker-wa' : kind === 'tg' ? 'sticker-tg' : 'gif'}-${stamp()}.${r.ext}`;
+  RESULTS.push({ name, blob: r.blob, kind });
+  $('#resEmpty').hidden = true;
+  const url = URL.createObjectURL(r.blob);
+  const card = document.createElement('div'); card.className = 'res';
+  const th = document.createElement('div'); th.className = 'thumb';
+  if (r.ext === 'gif' || r.ext === 'webp') { const im = document.createElement('img'); im.src = url; im.alt = 'Vista previa'; th.append(im); }
+  else { const v = document.createElement('video'); v.src = url; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; th.append(v); }
+  const body = document.createElement('div'); body.style.minWidth = '0';
+  const h = document.createElement('h4'); h.textContent = r.label;
+  const sz = document.createElement('div'); sz.className = 'sz mono'; sz.textContent = `${kb(r.blob)} · .${r.ext}`;
+  const ch = document.createElement('div'); ch.className = 'checks';
+  for (const [t, c] of r.checks) { const s = document.createElement('span'); s.className = 'chip ' + c; s.textContent = t; ch.append(s); }
+  const act = document.createElement('div'); act.className = 'act';
+  const sv = document.createElement('button'); sv.className = 'btn dark'; sv.innerHTML = IC.save + '<span>Guardar</span>'; sv.onclick = () => saveFile(name, r.blob);
+  act.append(sv);
+  const file = new File([r.blob], name, { type: r.blob.type });
+  let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch {}
+  if (canShare) {
+    const sh = document.createElement('button'); sh.className = 'btn'; sh.innerHTML = IC.share + '<span>Compartir</span>';
+    sh.onclick = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (!e || e.name !== 'AbortError') toast('Compartir no está disponible aquí. Usa Guardar.'); } };
+    act.append(sh);
+  }
+  body.append(h, sz, ch, act); card.append(th, body);
+  $('#results').prepend(card);
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  toast(`${r.label} listo · ${kb(r.blob)}`);
+}
+window.__bucle = { S, EXP, RESULTS, getSeq, makeDemo, invalidate, syncInputs, normalizeLink };
+
+/* ---------- boot ---------- */
+makeDemo(); syncPlay(); syncInputs(); requestAnimationFrame(loop);
+if (document.fonts) document.fonts.ready.then(render);
+})();
+</script>
+</body></html>
