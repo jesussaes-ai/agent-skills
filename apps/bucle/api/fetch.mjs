@@ -97,9 +97,7 @@ export async function GET(request) {
     const limited = r.body.pipeThrough(new TransformStream({
       transform(chunk, ctrl) { sent += chunk.length; if (sent > MAX_BYTES) ctrl.error(new Error('too large')); else ctrl.enqueue(chunk); },
     }));
-    const headers = { 'content-type': type, 'cache-control': 'public, max-age=0, s-maxage=600' };
-    if (len) headers['content-length'] = String(len);
-    return new Response(limited, { status: 200, headers });
+    return new Response(limited, { status: 200, headers: { 'content-type': type, 'cache-control': 'public, max-age=0, s-maxage=600' } });
   } catch (e) {
     const msg = e && e.name === 'TimeoutError' ? 'El sitio tardó demasiado en responder.' : (e && /^[A-ZÁÉÍÓÚ]/.test(e.message || '') && !/fetch failed/i.test(e.message) ? e.message : 'No se pudo conectar con ese enlace.');
     return json(502, msg);

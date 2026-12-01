@@ -18,3 +18,7 @@ Crea GIFs, video‑GIFs (MP4) y stickers animados para WhatsApp (WebP 512×512, 
 1. `node build.mjs`
 2. Crea un proyecto en Vercel con **Root Directory** `apps/bucle` y sin framework ni comando de build.
 3. Vercel sirve `index.html` y publica `api/fetch.mjs` como función.
+
+## Despliegue actual
+
+Publicado en Vercel (proyecto `bucle`) por subida directa, porque Vercel no tiene acceso a GitHub en esta cuenta. Se suben los archivos de `deploy/` más `api/fetch.mjs`: `deploy/api/page.mjs` sirve `index.html` desde una versión fija (commit) del repositorio público. Al cambiar la app, actualiza `COMMIT` en ese archivo y vuelve a desplegar.
