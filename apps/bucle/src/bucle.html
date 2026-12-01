@@ -753,7 +753,7 @@ async function fetchMedia(url) {
     }
   }
   throw new Error(IN_CLAUDE
-    ? 'Dentro de Claude esta página no puede abrir enlaces de otros sitios. Abre Bucle desde su dirección propia, o descarga el archivo y usa «Video» o «GIF / WebP».'
+    ? 'Dentro de Claude esta página no puede abrir enlaces de otros sitios. Abre Bucle en bucle-nine.vercel.app, o descarga el archivo y usa «Video» o «GIF / WebP».'
     : 'No se pudo traer ese enlace. Comprueba que el video sea público, o descárgalo y usa «Video».');
 }
 $('#btnLink').onclick = () => { $('#linkPanel').hidden = false; $('#lUrl').focus(); $('#linkPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
